@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="theme-color" content="#1a1a2e">
+<title>Lista d'attesa</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: #0f0f1a;
+    color: #fff;
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 1.5rem;
+  }
+  .card {
+    background: #1a1a2e;
+    border: 1px solid #2a2a4a;
+    border-radius: 20px;
+    padding: 2rem 1.5rem;
+    width: 100%;
+    max-width: 380px;
+    text-align: center;
+  }
+  .logo { font-size: 2.5rem; margin-bottom: 0.5rem; }
+  h1 {
+    font-size: 1.1rem;
+    font-weight: 600;
+    color: #a0a0c0;
+    margin-bottom: 0.25rem;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+  .nome-attivita {
+    font-size: 1.4rem;
+    font-weight: 700;
+    color: #fff;
+    margin-bottom: 2rem;
+  }
+  #screen-input { display: flex; flex-direction: column; gap: 1rem; }
+  .label-input { font-size: 0.95rem; color: #a0a0c0; margin-bottom: 0.25rem; }
+  input[type=number] {
+    width: 100%;
+    padding: 1rem;
+    font-size: 2rem;
+    font-weight: 700;
+    text-align: center;
+    background: #0f0f1a;
+    border: 2px solid #3a3a6a;
+    border-radius: 12px;
+    color: #fff;
+    outline: none;
+    -moz-appearance: textfield;
+  }
+  input[type=number]::-webkit-inner-spin-button,
+  input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; }
+  input[type=number]:focus { border-color: #6c63ff; }
+  button.btn-primary {
+    width: 100%;
+    padding: 1rem;
+    font-size: 1.1rem;
+    font-weight: 600;
+    background: #6c63ff;
+    color: #fff;
+    border: none;
+    border-radius: 12px;
+    cursor: pointer;
+  }
+  button.btn-primary:active { background: #554de0; }
+  #screen-wait { display: none; flex-direction: column; gap: 1.25rem; align-items: center; }
+  .numero-badge, .attivo-badge {
+    background: #0f0f1a;
+    border: 2px solid #3a3a6a;
+    border-radius: 16px;
+    padding: 1rem 2rem;
+    width: 100%;
+  }
+  .numero-badge .label, .attivo-badge .label {
+    font-size: 0.8rem; color: #a0a0c0;
+    text-transform: uppercase; letter-spacing: 0.08em;
+  }
+  .numero-badge .numero { font-size: 3rem; font-weight: 800; color: #6c63ff; }
+  .attivo-badge .numero { font-size: 3rem; font-weight: 800; color: #fff; }
+  .status { font-size: 0.9rem; color: #a0a0c0; display: flex; align-items: center; gap: 0.5rem; }
+  .dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: #6c63ff; animation: pulse 1.5s infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.4; transform: scale(0.8); }
+  }
+  #screen-ring { display: none; flex-direction: column; gap: 1rem; align-items: center; }
+  .ring-icon { font-size: 4rem; animation: bounce 0.5s infinite alternate; }
+  @keyframes bounce {
+    from { transform: scale(1); }
+    to { transform: scale(1.15); }
+  }
+  .ring-title { font-size: 1.6rem; font-weight: 700; color: #4ade80; }
+  .ring-sub { font-size: 0.95rem; color: #a0a0c0; }
+  button.btn-secondary {
+    margin-top: 0.5rem;
+    padding: 0.75rem 2rem;
+    font-size: 0.95rem;
+    font-weight: 600;
+    background: transparent;
+    color: #6c63ff;
+    border: 2px solid #6c63ff;
+    border-radius: 12px;
+    cursor: pointer;
+  }
+  button.btn-secondary:active { background: #1a1a3a; }
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="logo">🎫</div>
+  <h1>Lista d'attesa</h1>
+  <div class="nome-attivita">Il Mio Locale</div>
+
+  <div id="screen-input">
+    <p class="label-input">Inserisci il tuo numero</p>
+    <input type="number" id="numero-input" placeholder="0" min="1" max="9999" inputmode="numeric">
+    <button class="btn-primary" onclick="iniziaAttesa()">Conferma e aspetta</button>
+  </div>
+
+  <div id="screen-wait">
+    <div class="numero-badge">
+      <div class="label">Il tuo numero</div>
+      <div class="numero" id="mio-numero">—</div>
+    </div>
+    <div class="attivo-badge">
+      <div class="label">Numero attivo ora</div>
+      <div class="numero" id="numero-attivo">—</div>
+    </div>
+    <div class="status">
+      <div class="dot"></div>
+      <span>In ascolto...</span>
+    </div>
+    <button class="btn-secondary" onclick="reset()">Cambia numero</button>
+  </div>
+
+  <div id="screen-ring">
+    <div class="ring-icon">🔔</div>
+    <div class="ring-title">È il tuo turno!</div>
+    <div class="ring-sub">Numero <strong id="numero-chiamato">—</strong> — avvicinati allo sportello</div>
+    <div class="ring-sub" style="margin-top:0.5rem; font-size:0.8rem; opacity:0.6;">Tocca lo schermo per fermare il suono</div>
+    <button class="btn-secondary" onclick="reset()">Nuovo numero</button>
+  </div>
+</div>
+
+<script>
+  var WEBAPP_URL = 'https://script.google.com/macros/s/AKfycbydEfRHOqlo6LrLXZ0Gu_gFYJ2_pRCuQEb0Qwl6_EYGb7_OYdi9-whuYwL7TjsRmbZR/exec';
+
+  var mioNumero = null;
+  var intervalId = null;
+  var audioCtx = null;
+  var hasSuonato = false;
+  var suonoIntervalId = null;
+
+  function iniziaAttesa() {
+    var input = document.getElementById('numero-input');
+    var val = parseInt(input.value);
+    if (!val || val < 1) {
+      input.style.borderColor = '#f87171';
+      setTimeout(function(){ input.style.borderColor = '#3a3a6a'; }, 1000);
+      return;
+    }
+    mioNumero = val;
+    hasSuonato = false;
+    document.getElementById('mio-numero').textContent = mioNumero;
+    mostraSchermata('wait');
+    startPolling();
+  }
+
+  function mostraSchermata(nome) {
+    document.getElementById('screen-input').style.display = nome === 'input' ? 'flex' : 'none';
+    document.getElementById('screen-wait').style.display = nome === 'wait' ? 'flex' : 'none';
+    document.getElementById('screen-ring').style.display = nome === 'ring' ? 'flex' : 'none';
+  }
+
+  function startPolling() {
+    if (intervalId) clearInterval(intervalId);
+    checkNumero();
+    intervalId = setInterval(checkNumero, 3000);
+  }
+
+  function checkNumero() {
+    fetch(WEBAPP_URL + '?action=check')
+      .then(function(r){ return r.json(); })
+      .then(function(data){
+        var attivo = data.numero;
+        if (attivo !== null && attivo !== undefined) {
+          document.getElementById('numero-attivo').textContent = attivo;
+          if (parseInt(attivo) === parseInt(mioNumero) && !hasSuonato) {
+            hasSuonato = true;
+            clearInterval(intervalId);
+            suona();
+            document.getElementById('numero-chiamato').textContent = mioNumero;
+            mostraSchermata('ring');
+          }
+        }
+      })
+      .catch(function(){});
+  }
+
+  function suona() {
+    suonaUnaVolta();
+    suonoIntervalId = setInterval(suonaUnaVolta, 2000);
+    document.addEventListener('touchstart', fermaSuono, { once: true });
+    document.addEventListener('click', fermaSuono, { once: true });
+  }
+
+  function fermaSuono() {
+    if (suonoIntervalId) {
+      clearInterval(suonoIntervalId);
+      suonoIntervalId = null;
+    }
+  }
+
+  function suonaUnaVolta() {
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      var tempi = [0, 0.35, 0.7];
+      var note  = [523, 659, 784];
+      tempi.forEach(function(t, i){
+        var osc = audioCtx.createOscillator();
+        var gain = audioCtx.createGain();
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.frequency.value = note[i];
+        osc.type = 'sine';
+        gain.gain.setValueAtTime(0, audioCtx.currentTime + t);
+        gain.gain.linearRampToValueAtTime(0.6, audioCtx.currentTime + t + 0.05);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + t + 0.4);
+        osc.start(audioCtx.currentTime + t);
+        osc.stop(audioCtx.currentTime + t + 0.4);
+      });
+    } catch(e){}
+    if (navigator.vibrate) navigator.vibrate([200, 100, 200, 100, 400]);
+  }
+
+  function reset() {
+    fermaSuono();
+    if (intervalId) clearInterval(intervalId);
+    mioNumero = null;
+    hasSuonato = false;
+    document.getElementById('numero-input').value = '';
+    document.getElementById('mio-numero').textContent = '—';
+    document.getElementById('numero-attivo').textContent = '—';
+    mostraSchermata('input');
+  }
+
+  document.addEventListener('touchstart', function unblock() {
+    if (!audioCtx) {
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      audioCtx.resume();
+    }
+    document.removeEventListener('touchstart', unblock);
+  }, { once: true });
+</script>
+</body>
+</html>
